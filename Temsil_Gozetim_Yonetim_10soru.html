@@ -1,0 +1,290 @@
+<!doctype html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Temsil - Gözetim - Yönetim Eğitim Oyunu</title>
+  <style>
+    :root{--bg1:#e8f6ff;--bg2:#dceeff;--accent:#0066cc;--panel:#ffffff}
+    html,body{height:100%;margin:0;font-family:Segoe UI,Helvetica,Arial,sans-serif;background:linear-gradient(180deg,var(--bg1),var(--bg2));color:#042a3b}
+    .stage{width:960px;height:720px;margin:24px auto;box-shadow:0 10px 30px rgba(2,48,71,.12);border-radius:10px;overflow:hidden;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.9))}
+    .header{background:linear-gradient(90deg,var(--accent),#0099ff);color:white;padding:18px 24px;display:flex;align-items:center;gap:16px}
+    .logo{width:56px;height:56px;border-radius:8px;background:rgba(255,255,255,.12);display:flex;align-items:center;justify-content:center;font-weight:700}
+    .title{font-size:20px;font-weight:700}
+    .subtitle{font-size:12px;opacity:.95}
+    .content{display:flex;padding:22px;gap:20px}
+    .left{flex:1;display:flex;flex-direction:column;gap:12px}
+    .scene{flex:1;border-radius:8px;background:linear-gradient(180deg,#f7fbff,#eef9ff);padding:18px;box-shadow:inset 0 1px 0 rgba(255,255,255,.6)}
+    .scene h2{margin:0;color:var(--accent)}
+    .scene p{margin:8px 0 0 0}
+    .options{display:flex;flex-direction:column;gap:10px;margin-top:12px}
+    .btn{padding:12px 14px;border-radius:8px;border:2px solid rgba(0,0,0,.06);background:var(--panel);cursor:pointer;font-weight:600;text-align:left}
+    .btn:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(2,48,71,.08)}
+    .right{width:320px;display:flex;flex-direction:column;gap:12px}
+    .panel{background:#fff;border-radius:8px;padding:12px;box-shadow:0 2px 8px rgba(2,48,71,.06)}
+    .panel h3{margin:0 0 8px 0;color:var(--accent)}
+    .feedback{min-height:84px;display:flex;align-items:center;justify-content:center;font-weight:700}
+    .explanation{font-size:14px;color:#143b4e}
+    .footer{display:flex;gap:10px;justify-content:space-between;align-items:center;margin-top:8px}
+    .small{font-size:12px;color:#456}
+    .score{font-weight:800;color:var(--accent)}
+    .hidden{display:none}
+    .bg-strip{height:60px;background:linear-gradient(90deg,rgba(0,102,204,.06),rgba(0,153,255,.04));display:flex;align-items:center;justify-content:center;font-weight:700;color:#024;border-radius:6px}
+    @media (max-width:1000px){.stage{width:94%;height:auto}.content{flex-direction:column}.right{width:100%}}
+  </style>
+</head>
+<body>
+  <div class="stage" role="application" aria-label="Temsil Gözetim Yönetim Oyunu">
+    <div class="header">
+      <div class="logo">TG</div>
+      <div>
+        <div class="title">Temsil – Gözetim – Yönetim Eğitim Oyunu</div>
+        <div class="subtitle">Sınıf içi kısa oyun • 10 soru</div>
+      </div>
+      <div style="margin-left:auto;font-size:13px;opacity:.95">4:3 • Başla yeterli</div>
+    </div>
+
+    <div class="content">
+      <div class="left">
+        <div class="scene" id="scene">
+          <h2 id="sceneTitle">Hoş geldiniz!</h2>
+          <p id="sceneText">Başlamak için sağ taraftaki <strong>Başla</strong> düğmesine tıklayın. Her soruda: <strong>Temsil</strong> / <strong>Gözetim</strong> / <strong>Yönetim</strong> seçeneklerinden birini seçin.</p>
+          <div class="options" id="options" aria-live="polite"></div>
+        </div>
+
+        <div class="bg-strip">Havalimanı senaryoları — hızlı karar ver, puanı topla!</div>
+      </div>
+
+      <div class="right">
+        <div class="panel">
+          <h3>Bilgi</h3>
+          <div class="explanation" id="info">Temsil = Operasyonel koordinasyon ve iletişim. Gözetim = Denetleme, belgeler ve süreç kontrolleri. Yönetim = İdari, mali ve dokümantasyon işleri.</div>
+        </div>
+
+        <div class="panel">
+          <h3>Geri Bildirim</h3>
+          <div class="feedback" id="feedback">Hazır!</div>
+          <div class="explanation" id="explain">Seçime göre ayrıntılı açıklama burada gösterilecek.</div>
+        </div>
+
+        <div class="panel">
+          <h3>Kontroller</h3>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            <button class="btn" id="startBtn">Başla</button>
+            <button class="btn" id="nextBtn" disabled>Devam Et</button>
+            <button class="btn" id="restartBtn">Yeniden Oyna</button>
+          </div>
+          <div class="footer">
+            <div class="small">Soru: <span id="qIndex">0</span>/10</div>
+            <div class="score">Puan: <span id="score">0</span></div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+<script>
+// 10 Senaryo - 0: Temsil, 1: Gözetim, 2: Yönetim
+const scenarios = [
+  {
+    title: 'Durum 1 — Uçağı varışta karşılama',
+    text: 'Uçak yeni indi. Mürettebatla irtibat kurulması ve varış işlemlerinin başlatılması gerekiyor. Kim devreye girmeli?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 0,
+    explanation: 'Temsil: Uçağı karşılamak ve mürettebatla irtibat kurmak temsilin görevidir; operasyonel koordinasyon gerektirir.'
+  },
+  {
+    title: 'Durum 2 — Mürettebat brifingi ve aksaklık bildirimi',
+    text: 'Mürettebattan brifing alınıyor; varsa aksaklık ve tarifedeki değişiklikler raporlanmalı. Kim sorumludur?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 1,
+    explanation: 'Gözetim: Brifing almak, aksaklıkları kayıt altına almak ve raporlamak gözetimin kapsamındadır.'
+  },
+  {
+    title: 'Durum 3 — Rutin olmayan karar',
+    text: 'Havaalanında beklenmeyen bir teknik durum çıktı; hızlı karar verilip yer hizmetleri koordine edilmeli. Kim yapmalı?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 0,
+    explanation: 'Temsil: Rutin dışı durumlarda operasyonel karar alarak yer hizmetlerini koordine eder.'
+  },
+  {
+    title: 'Durum 4 — Uçuş harekat mesajlarının dağıtımı',
+    text: 'Uçuşla ilgili harekat mesajları tüm ilgili taraflara iletilmeli ve dağıtımı kontrol edilmeli. Kim sorumludur?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 0,
+    explanation: 'Temsil: Operasyonel haberleşmeyi sağlamak ve mesaj dağıtımını kontrol etmek temsilin işi.'
+  },
+  {
+    title: 'Durum 5 — Bagaj/kargo takibi',
+    text: 'Bir yolcunun bagajı bulunamıyor; bagaj ve kayıp eşya takibi yapılmalı ve gerekiyorsa araştırma yürütülmeli. Kim ilgilenir?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 1,
+    explanation: 'Gözetim: Bagaj, kargo ve kayıp eşya takibi ve araştırması genelde gözetim/denetim süreçlerindedir.'
+  },
+  {
+    title: 'Durum 6 — Yer hizmetleri hazırlık kontrolü',
+    text: 'Yer hizmetleri şirketinin personel, ekipman ve levazımının hazır olup olmadığı kontrol edilmeli. Kim kontrol etmelidir?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 1,
+    explanation: 'Gözetim: Yer hizmetlerinin yeterliliğini ve hazırlığını denetlemek gözetimin görevidir.'
+  },
+  {
+    title: 'Durum 7 — Yerel usul geliştirme',
+    text: 'Taşıyıcının ihtiyaçlarına uygun olarak yerel usuller geliştirilmesi ve sürdürülmesi gerekiyorsa kim sorumludur?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 2,
+    explanation: 'Yönetim: Yerel prosedürlerin oluşturulması, dokümante edilmesi ve sürekli güncellenmesi yönetimsel bir faaliyettir.'
+  },
+  {
+    title: 'Durum 8 — Raporlama ve dokümantasyon',
+    text: 'Havalimanı operasyonlarına ilişkin rapor, istatistik ve belgeler hazırlanıp dosyalanmalı. Kim yapar?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 2,
+    explanation: 'Yönetim: Raporlama, istatistik ve belgelerin hazırlanması yönetimsel ve idari bir sorumluluktur.'
+  },
+  {
+    title: 'Durum 9 — Haberleşme ve taşıyıcıya bilgi gönderme',
+    text: 'Taşıyıcıya ilişkin tüm haberleşme işlemleri ve acil bilgi akışları organize edilmeli. Kim bu işi yürütür?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 2,
+    explanation: 'Yönetim: Taşıyıcıyla yapılan resmi haberleşmeler, doküman gönderimleri ve yönetimsel yazışmalar yönetim sorumluluğundadır.'
+  },
+  {
+    title: 'Durum 10 — Fatura ve iş emri kontrolü',
+    text: 'Yer hizmetleri hesap pusulası, fatura ve iş emri gibi belgeler taşıyıcı adına kontrol edilip imzalanmalı. Kim onaylar?',
+    options: ['Temsil','Gözetim','Yönetim'],
+    correct: 2,
+    explanation: 'Yönetim: Fatura, sipariş ve iş emirlerinin kontrolü, onayı ve imzalanması yönetimsel bir yetkidir.'
+  }
+];
+
+let index = 0; let score = 0; let answered = false;
+const sceneTitle = document.getElementById('sceneTitle');
+const sceneText = document.getElementById('sceneText');
+const optionsDiv = document.getElementById('options');
+const feedback = document.getElementById('feedback');
+const explain = document.getElementById('explain');
+const qIndex = document.getElementById('qIndex');
+const scoreEl = document.getElementById('score');
+const startBtn = document.getElementById('startBtn');
+const nextBtn = document.getElementById('nextBtn');
+const restartBtn = document.getElementById('restartBtn');
+
+// WebAudio context will be resumed on first user gesture (Başla)
+let aCtx = null;
+function ensureAudio(){
+  if(!aCtx){
+    aCtx = new (window.AudioContext || window.webkitAudioContext)();
+  }
+}
+
+function renderScene(){
+  const s = scenarios[index];
+  sceneTitle.textContent = s.title;
+  sceneText.textContent = s.text;
+  optionsDiv.innerHTML = '';
+  s.options.forEach((opt,i)=>{
+    const b = document.createElement('button');
+    b.className='btn';
+    b.textContent = String.fromCharCode(65+i)+'. '+opt;
+    b.onclick = ()=>selectOption(i);
+    optionsDiv.appendChild(b);
+  });
+  qIndex.textContent = (index+1);
+  feedback.textContent = 'Seçim bekleniyor...';
+  explain.textContent = '';
+  answered = false;
+  nextBtn.disabled = true;
+}
+
+function selectOption(i){
+  if(answered) return;
+  answered = true;
+  const s = scenarios[index];
+  const correct = s.correct === i;
+  if(correct){
+    playPing();
+    feedback.textContent = '✅ Doğru!';
+    score += 1;
+    scoreEl.textContent = score;
+    explain.textContent = s.explanation;
+  } else {
+    playError();
+    feedback.textContent = '❌ Yanlış.';
+    explain.textContent = 'Açıklama: ' + s.explanation;
+  }
+  nextBtn.disabled = false;
+}
+
+startBtn.addEventListener('click',()=>{
+  ensureAudio();
+  // unlock audio on iOS/Chrome: resume context
+  if(aCtx.state === 'suspended') aCtx.resume();
+  index = 0; score = 0; scoreEl.textContent = score; renderScene();
+});
+
+nextBtn.addEventListener('click',()=>{
+  if(index < scenarios.length -1){
+    index +=1; renderScene();
+  } else {
+    showResult();
+  }
+});
+
+restartBtn.addEventListener('click',()=>{
+  index = 0; score = 0; scoreEl.textContent = score; renderEndlessStart();
+});
+
+function showResult(){
+  sceneTitle.textContent = '🎉 Oyun Bitti!';
+  sceneText.textContent = `Skor: ${score}/${scenarios.length} — Öğrendiklerin için kısa özet:`;
+  optionsDiv.innerHTML = '<div style="padding:12px">Tebrikler! Roller doğru uygulandığında operasyonlar daha güvenli ve düzenli gerçekleşir.</div>';
+  feedback.textContent = 'Sonuç açıklandı.';
+  explain.textContent = 'İstersen \"Yeniden Oyna\" ile tekrar dene.';
+  nextBtn.disabled = true;
+}
+
+function renderEndlessStart(){
+  sceneTitle.textContent = 'Hoş geldiniz!';
+  sceneText.textContent = 'Başlamak için sağ taraftaki Başla düğmesine tıklayın.';
+  optionsDiv.innerHTML = '';
+  feedback.textContent = 'Hazır!';
+  explain.textContent = '';
+  qIndex.textContent = '0';
+  nextBtn.disabled = true;
+}
+
+// Ping / Error sounds using WebAudio
+function playPing(){
+  if(!aCtx) return;
+  const o = aCtx.createOscillator();
+  const g = aCtx.createGain();
+  o.type = 'sine'; o.frequency.value = 880;
+  o.connect(g); g.connect(aCtx.destination);
+  g.gain.setValueAtTime(0, aCtx.currentTime);
+  g.gain.linearRampToValueAtTime(0.25, aCtx.currentTime+0.005);
+  o.start();
+  o.frequency.exponentialRampToValueAtTime(1320, aCtx.currentTime+0.12);
+  g.gain.exponentialRampToValueAtTime(0.0001, aCtx.currentTime+0.45);
+  o.stop(aCtx.currentTime+0.5);
+}
+
+function playError(){
+  if(!aCtx) return;
+  const o = aCtx.createOscillator();
+  const g = aCtx.createGain();
+  o.type = 'square'; o.frequency.value = 220;
+  o.connect(g); g.connect(aCtx.destination);
+  g.gain.setValueAtTime(0, aCtx.currentTime);
+  g.gain.linearRampToValueAtTime(0.2, aCtx.currentTime+0.005);
+  o.start();
+  setTimeout(()=>{ o.frequency.value = 140; }, 100);
+  setTimeout(()=>{ g.gain.exponentialRampToValueAtTime(0.0001, aCtx.currentTime+0.35); o.stop(); }, 350);
+}
+
+// Initialize
+renderEndlessStart();
+</script>
+</body>
+</html>
